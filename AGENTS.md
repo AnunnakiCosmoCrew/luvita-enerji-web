@@ -56,8 +56,8 @@ to `main`. ADRs live in `adr/` (site-scoped decisions).
 ## Production does not depend on a local machine
 
 The founder's rule for every Luvita repository (2026-12-12): production is as independent of any
-local environment as it can be. It is the Twelve-Factor App approach (dev/prod parity, settings in
-the environment) plus infrastructure as code.
+local environment as it can be. It is the Twelve-Factor App approach (all twelve factors, listed
+at the end of this section) plus infrastructure as code.
 
 Apply each point where it fits this repository. A static site, a library or an app that runs on
 the user's own device has no live server, but its build and release still come from CI. Where a
@@ -85,3 +85,37 @@ states today's setup: work towards the goal and don't break today's setup.
   body. The review treats a missing reason as a finding.
 
 Here that pipeline is `.github/workflows/deploy.yml` (see "Commands" above).
+
+### The twelve factors here
+
+All twelve Twelve-Factor rules, one line each for this repository. Where a line above already
+says it, the list points there. This is a static site on GitHub Pages with no live server, so
+several factors say what holds instead.
+
+1. **Codebase:** this repository is the one codebase of the Luvita Enerji site, and every deploy
+   is a build of `main`. Code from another repository (luvita-web included) is moved here or
+   published as a package, never copied by hand.
+2. **Dependencies:** every dependency is declared in `package.json` and pinned by
+   `package-lock.json` (`npm ci`). `.nvmrc` pins Node for `ci.yml` and a local run; `deploy.yml`
+   sets Node 24 directly, so keep the two in step. Nothing is assumed from the Mac.
+3. **Config:** the site needs no runtime secrets; the form keys in `src/i18n/ui.ts → site` are
+   public by design, and nothing secret goes in the repository or a file on one machine (above).
+4. **Backing services:** the quote form posts to Web3Forms, with Cloudflare Turnstile when its
+   site key is set. Both keys are public build-time constants in `site`, so changing one is a
+   commit and a rebuild, not a setting in the environment (a known gap).
+5. **Build, release, run:** `deploy.yml` builds `dist/` once on `main` and publishes that exact
+   artifact to GitHub Pages (above). Nothing is changed by hand on the live site.
+6. **Processes:** not a server here: the site is static files and keeps no state; a quote request
+   goes to Web3Forms, which mails it.
+7. **Port binding:** not a server here: GitHub Pages serves the files; `npm run dev` binds a port
+   only for a local look.
+8. **Concurrency:** not a server here: GitHub Pages carries the load.
+9. **Disposability:** not a server here: any deploy can be replaced by the next build of `main`.
+10. **Dev/prod parity:** `ci.yml` and `deploy.yml` both run `npm ci`, `npm run check` and
+    `npm run build`. `ci.yml` also runs the brand and claim check, which `deploy.yml` does not, and
+    `deploy.yml` pins Node 24 directly instead of reading `.nvmrc` (factor 2).
+11. **Logs:** not a server here: the site writes no logs and sends no analytics; nothing secret is
+    in the build output.
+12. **Admin processes:** one-off tasks (regenerating `src/data/qr.json` with `scripts/gen-qr.py`,
+    the brand and claim check) run from this repository's code, and their output is committed or
+    checked in CI, never changed by hand on the live site.
