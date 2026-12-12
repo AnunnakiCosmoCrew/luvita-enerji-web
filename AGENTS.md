@@ -96,11 +96,13 @@ several factors say what holds instead.
    is a build of `main`. Code from another repository (luvita-web included) is moved here or
    published as a package, never copied by hand.
 2. **Dependencies:** every dependency is declared in `package.json` and pinned by
-   `package-lock.json` (`npm ci`), and `.nvmrc` pins Node; nothing is assumed from the Mac.
+   `package-lock.json` (`npm ci`). `.nvmrc` pins Node for `ci.yml` and a local run; `deploy.yml`
+   sets Node 24 directly, so keep the two in step. Nothing is assumed from the Mac.
 3. **Config:** the site needs no runtime secrets; the form keys in `src/i18n/ui.ts → site` are
    public by design, and nothing secret goes in the repository or a file on one machine (above).
 4. **Backing services:** the quote form posts to Web3Forms, with Cloudflare Turnstile when its
-   site key is set, both attached through the keys in `site`; changing a key is not a code change.
+   site key is set. Both keys are public build-time constants in `site`, so changing one is a
+   commit and a rebuild, not a setting in the environment (a known gap).
 5. **Build, release, run:** `deploy.yml` builds `dist/` once on `main` and publishes that exact
    artifact to GitHub Pages (above). Nothing is changed by hand on the live site.
 6. **Processes:** not a server here: the site is static files and keeps no state; a quote request
@@ -109,8 +111,9 @@ several factors say what holds instead.
    only for a local look.
 8. **Concurrency:** not a server here: GitHub Pages carries the load.
 9. **Disposability:** not a server here: any deploy can be replaced by the next build of `main`.
-10. **Dev/prod parity:** `ci.yml` and `deploy.yml` run the same `npm ci`, `npm run check` and
-    `npm run build`, and a local run uses the Node version in `.nvmrc` (above).
+10. **Dev/prod parity:** `ci.yml` and `deploy.yml` both run `npm ci`, `npm run check` and
+    `npm run build`. `ci.yml` also runs the brand and claim check, which `deploy.yml` does not, and
+    `deploy.yml` pins Node 24 directly instead of reading `.nvmrc` (factor 2).
 11. **Logs:** not a server here: the site writes no logs and sends no analytics; nothing secret is
     in the build output.
 12. **Admin processes:** one-off tasks (regenerating `src/data/qr.json` with `scripts/gen-qr.py`,
